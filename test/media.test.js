@@ -45,3 +45,7 @@ test('path containment rejects sibling and traversal',()=>{
   const base=path.resolve('media');assert.equal(isInside(path.join(base,'x.mkv'),base),true);
   assert.equal(isInside(base+'-other/x.mkv',base),false);assert.equal(isInside(path.join(base,'..','x.mkv'),base),false);
 });
+test('Russian numbered season folders resolve correctly',()=>{
+  const g=parseMedia('D:\\Сериалы\\Название сериала\\2 сезон\\03 серия.mkv');
+  assert.equal(g.title,'Название сериала');assert.equal(g.season,2);assert.equal(g.episode,3);
+});

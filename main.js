@@ -22,7 +22,7 @@ const tmdbUrl='https://www.themoviedb.org/';
 function emit(channel,payload){if(win&&!win.isDestroyed())win.webContents.send(channel,payload);}
 function rebuild(){groups=groupFiles(state.files,state.metadata);}
 function snapshot(){
-  return {roots:state.roots,groups,hasToken:!!state.token,vlc:vlcPath||state.vlc,favorites:state.favorites,history:state.history,minBytes:state.minBytes,progress};
+  return {roots:state.roots,groups,hasToken:!!state.token,vlc:vlcPath||state.vlc,favorites:state.favorites,history:state.history,minBytes:state.minBytes,autoScan:state.autoScan,progress};
 }
 function notify(){emit('library:update',snapshot());}
 function update(p){progress=p;emit('library:progress',p);}
@@ -46,7 +46,7 @@ async function cacheArtwork(m,signal){
   return m;
 }
 function addRoots(paths){state.roots=[...new Set([...state.roots,...paths])];}
-async function runScan({refresh=false}={}){
+async function runScan({refresh=false,automatic=false}={}){
   idle();controller=new AbortController();const signal=controller.signal;
   let matched=0,unmatched=0,errors=0,warning='';
   try{
@@ -72,7 +72,9 @@ async function runScan({refresh=false}={}){
         let m=state.metadata[g.key];
         try{
           if(!m||refresh||Date.now()-(m.updatedAt||0)>MAX_AGE){
+            if(!m&&automatic&&!refresh&&Date.now()-(state.attempts[g.key]||0)<24*3600*1000){unmatched++;continue;}
             const result=m?.id?await client.details(m.kind,m.id,signal):await client.match(g,signal);
+            state.attempts[g.key]=Date.now();
             if(result){m=await cacheArtwork(result,signal);state.metadata[g.key]=m;g.metadata=m;}
           }else if(!m.posterCache||!m.backdropCache){
             await cacheArtwork(m,signal);
@@ -133,6 +135,7 @@ function register(){
     idle();if(![0,50*1024*1024,150*1024*1024,500*1024*1024].includes(bytes))throw Error('Некорректный размер');
     state.minBytes=bytes;await save(state);return snapshot();
   });
+  handle('settings:autoScan',async(value)=>{idle();if(typeof value!=='boolean')throw Error('Некорректное значение');state.autoScan=value;await save(state);return snapshot();});
   handle('settings:vlc',async()=>{
     idle();settingsBusy=true;
     try{
@@ -150,10 +153,10 @@ function register(){
   });
   handle('metadata:assign',async(key,kind,id)=>{
     idle();settingsBusy=true;
-    try{group(key);const client=api();if(!client)throw Error('Добавьте ключ TMDB');state.metadata[key]=await cacheArtwork(await client.details(kind,id));rebuild();await save(state);notify();return snapshot();}
+    try{group(key);const client=api();if(!client)throw Error('Добавьте ключ TMDB');state.metadata[key]=await cacheArtwork(await client.details(kind,id));delete state.attempts[key];rebuild();await save(state);notify();return snapshot();}
     finally{settingsBusy=false;}
   });
-  handle('metadata:clear',async(key)=>{idle();group(key);delete state.metadata[key];rebuild();await save(state);notify();return snapshot();});
+  handle('metadata:clear',async(key)=>{idle();group(key);delete state.metadata[key];delete state.attempts[key];rebuild();await save(state);notify();return snapshot();});
   handle('favorite:toggle',async(key)=>{
     group(key);state.favorites=state.favorites.includes(key)?state.favorites.filter(x=>x!==key):[...state.favorites,key];await save(state);notify();return snapshot();
   });
@@ -189,6 +192,7 @@ async function open(){
   win.once('ready-to-show',()=>win.show());
   await win.loadFile('index.html');
   findVlc(state.vlc).then(p=>{vlcPath=p;notify();}).catch(()=>{});
+  if(!smoke&&state.autoScan&&state.roots.length){setTimeout(()=>{if(!controller&&!settingsBusy)runScan({automatic:true}).then(r=>{if(r.warning)emit('library:notice',r.warning);}).catch(e=>emit('library:notice',e.message));},900);}
   if(smoke){
     try{
       const fixture=path.join(dir,'fixture');await fs.mkdir(fixture,{recursive:true});

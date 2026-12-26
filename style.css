@@ -12,3 +12,9 @@ dialog{color:var(--text);background:linear-gradient(135deg,#222838,#171a25);bord
 @media(max-width:950px){.shell{grid-template-columns:160px minmax(0,1fr)}main{padding:19px 16px}.nav-button{font-size:12px}.toolbar h1{font-size:24px}.search input{width:125px}.collection-tools select{max-width:104px}.collection-tools{gap:5px}.onboard-orb{opacity:.5;right:3%}.onboarding{padding:28px}.onboard-content{width:80%}.hero-content{width:88%;padding:25px}.collection-head h2{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important;animation:none!important}}
 .load-more{flex:0 0 140px;align-self:center}.rail.grid .load-more{align-self:center;margin:auto}.detail-intro:has(>img[hidden]){grid-template-columns:1fr}
+.mark{font-size:0}.mark::after{content:"";width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid #253657;margin-left:2px}
+.onboard-orb span{font-size:0;width:0;height:0;border-top:38px solid transparent;border-bottom:38px solid transparent;border-left:60px solid #e7efff;filter:drop-shadow(0 0 18px #d3e6ff55)}
+.check-field{display:flex;align-items:center;gap:9px;color:#c4cada;font-size:12px;margin:12px 0}.check-field input{accent-color:#a8c8ff;width:17px;height:17px}
+.load-more{min-height:40px}.toolbar{position:sticky;top:-26px;z-index:4;background:#11131cd9;backdrop-filter:blur(18px);padding:9px 0;border-bottom:1px solid #ffffff0a}
+@media(max-width:1150px){.toolbar{top:-22px}}
+@media(max-width:950px){.toolbar{top:-19px}.hero{min-height:305px;height:305px}.hero h2{font-size:36px}.overview{-webkit-line-clamp:2}.credits{margin:8px 0 12px}.hero-content{padding:20px}.onboard-orb span{border-top-width:28px;border-bottom-width:28px;border-left-width:44px}.collection{margin-top:22px}}

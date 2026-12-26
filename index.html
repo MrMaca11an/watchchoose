@@ -24,12 +24,12 @@
     </nav>
     <div class="nav-label sources-label">ИСТОЧНИКИ <button id="add-folder-small" class="micro" aria-label="Добавить папку">+</button></div>
     <div id="source-list" class="source-list"></div>
-    <button id="manage" class="nav-button sub"><span class="nav-icon">⊕</span>Дисковые источники</button>
+    <button id="manage" class="nav-button sub"><span class="nav-icon">⊕</span>Управлять</button>
   </div>
   <div class="sidebar-bottom">
     <div id="scan-state" class="scan-state"><span class="status-dot"></span><span id="scan-label">Локальная библиотека</span></div>
-    <button class="nav-button" id="settings"><span class="nav-icon">⚙</span>Настройки</button>
-    <div class="version">WatchChoose · v0.2.0</div>
+    <button class="nav-button" id="settings"><span class="nav-icon">⚙︎</span>Настройки</button>
+    <div class="version">WatchChoose · v0.2.1</div>
   </div>
 </aside>
 <main id="workspace">
@@ -60,7 +60,7 @@
       <h2 id="hero-title"></h2>
       <p id="hero-overview" class="overview"></p>
       <div id="hero-credits" class="credits"></div>
-      <div class="hero-actions"><button class="primary" id="hero-play">▶ Смотреть</button><button class="glass" id="hero-more">Подробнее</button><button class="round glass" id="hero-favorite" aria-label="В избранное">♡</button></div>
+      <div class="hero-actions"><button class="primary" id="hero-play">▶︎ Смотреть</button><button class="glass" id="hero-more">Подробнее</button><button class="round glass" id="hero-favorite" aria-label="В избранное">♡</button></div>
     </div>
     <span class="hero-index" id="hero-index"></span>
   </section>
@@ -85,6 +85,7 @@
   <section class="setting-block"><h3>Источники видео</h3><div id="settings-roots"></div>
     <div class="button-row"><button class="glass" id="settings-add">+ Папка / диск</button><button class="glass" id="settings-drives">Все локальные диски</button></div>
     <label class="field">Минимальный размер видео<select id="min-size"><option value="0">Все видеофайлы</option><option value="52428800">50 МБ</option><option value="157286400">150 МБ</option><option value="524288000">500 МБ</option></select></label>
+    <label class="check-field"><input type="checkbox" id="auto-scan" checked> Обновлять медиатеку при запуске</label>
   </section>
   <section class="setting-block"><h3>Постеры и описания <span id="token-status"></span></h3><p>Подключите бесплатный персональный ключ TMDB один раз. WatchChoose передаёт только названия и годы, видео не отправляются. Ключ хранится в защищённом хранилище Windows.</p>
     <label class="field">API Read Access Token или API key<input id="token" type="password" autocomplete="off" placeholder="Вставить ключ TMDB"></label>
@@ -92,8 +93,8 @@
     <button class="glass" id="refresh-metadata">Обновить все метаданные</button>
   </section>
   <section class="setting-block"><h3>VLC Media Player</h3><p id="vlc-status">Поиск VLC…</p><div class="button-row"><button id="choose-vlc" class="glass">Указать vlc.exe</button><button id="get-vlc" class="text-button">Скачать VLC ↗</button></div></section>
-  <section class="setting-block"><h3>О приложении</h3><p>WatchChoose 0.2.0 — локальный каталог. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    <button class="tmdb-logo" id="tmdb-link" aria-label="The Movie Database"><img alt="TMDB" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg"></button>
+  <section class="setting-block"><h3>О приложении</h3><p>WatchChoose 0.2.1 — локальный каталог. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    <button class="tmdb-logo" id="tmdb-link" aria-label="The Movie Database"><img alt="TMDB" loading="lazy" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg"></button>
   </section>
 </dialog>
 <dialog id="detail-dialog"><div class="dialog-head"><div><h2 id="detail-title"></h2><p id="detail-meta"></p></div><button data-close class="round glass" aria-label="Закрыть">×</button></div>

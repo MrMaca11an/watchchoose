@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const ui=window.watch;
-const emptyState={roots:[],groups:[],favorites:[],history:{},hasToken:false,minBytes:0,vlc:'',progress:null};
+const emptyState={roots:[],groups:[],favorites:[],history:{},hasToken:false,minBytes:0,autoScan:true,vlc:'',progress:null};
 let state=emptyState,view='all',layout='rail',selectedKey='',visible=[],limit=100,detailKey='',matchKey='',scanBusy=false,toastTimer,searchSequence=0,settingsBusy=false;
 const views={all:'Обзор',movie:'Фильмы',tv:'Сериалы',favorites:'Избранное',recent:'Недавние',unmatched:'Без метаданных'};
 const node=(tag,text='',className='')=>{const n=document.createElement(tag);if(text!==''&&text!=null)n.textContent=String(text);if(className)n.className=className;return n;};
@@ -43,7 +43,7 @@ function showHero(g){
   $('hero-title').textContent=name(g);
   $('hero-overview').textContent=m.overview||'Описание пока не найдено. Подключите TMDB или уточните название в карточке.';
   $('hero-credits').textContent=credit(g);
-  $('hero-play').textContent=kind(g)==='tv'?'▶ Выбрать серию':'▶ Смотреть в VLC';
+  $('hero-play').textContent=kind(g)==='tv'?'▶︎ Выбрать серию':'▶︎ Смотреть в VLC';
   $('hero-favorite').textContent=saved(g)?'♥':'♡';
   $('hero-favorite').classList.toggle('saved',saved(g));
   $('hero-favorite').setAttribute('aria-label',saved(g)?'Убрать из избранного':'Добавить в избранное');
@@ -61,7 +61,7 @@ function card(g){
   const fallback=node('div','','poster-fallback');fallback.append(node('span','▷'),node('strong',name(g)),node('small',year(g)||'Локальное видео'));poster.append(fallback);
   const image=node('img');image.alt='';image.loading='lazy';image.decoding='async';setImage(image,m,'poster','w500');poster.append(image);
   if(m.rating>0)poster.append(node('span','★ '+m.rating.toFixed(1),'poster-badge'));
-  const hover=node('div','','poster-hover');hover.append(node('strong',name(g)),node('p',m.overview||'Описание ещё не найдено'),node('span',kind(g)==='tv'?'Выбрать серию':'▶ Смотреть в VLC','watch-cta'));poster.append(hover);
+  const hover=node('div','','poster-hover');hover.append(node('strong',name(g)),node('p',m.overview||'Описание ещё не найдено'),node('span',kind(g)==='tv'?'Выбрать серию':'▶︎ Смотреть в VLC','watch-cta'));poster.append(hover);
   a.onmouseenter=()=>{if(selectedKey!==g.key)showHero(g);};poster.onfocus=()=>showHero(g);
   const label=node('div','','card-label'),text=node('div');text.append(node('span',name(g),'card-name'),node('div',[year(g),kind(g)==='tv'?g.files.length+' эп.':(m.genres||[])[0]||'Фильм'].filter(Boolean).join(' · '),'card-sub'));
   const fav=button(saved(g)?'♥':'♡',run(async()=>apply(await ui.favorite(g.key))),'favorite-button');
@@ -130,7 +130,7 @@ function renderSettings(){
   for(const root of state.roots){const row=node('div','','root-row');const s=node('span',root);s.title=root;const remove=button('Удалить',run(async()=>apply(await ui.removeRoot(root))));row.append(s,remove);list.append(row);}
   $('token-status').textContent=state.hasToken?'Подключено':'Не подключено';
   $('vlc-status').textContent=state.vlc?'Найден: '+state.vlc:'VLC пока не найден';
-  $('min-size').value=String(state.minBytes||0);
+  $('min-size').value=String(state.minBytes||0);$('auto-scan').checked=state.autoScan!==false;
 }
 function apply(s){
   if(!s||!Array.isArray(s.groups))return;
@@ -165,7 +165,7 @@ function fillDetails(g){
     const row=node('div','','file-row'),t=node('div','','file-name');
     const label=f.episode!=null?'Серия '+f.episode+(f.endEpisode?'–'+f.endEpisode:''):f.filename;
     t.append(node('strong',label+(f.offline?' · диск недоступен':'')),node('small',f.file+' · '+sizeLabel(f.size||0)));t.title=f.file;
-    row.append(t,button('Папка',run(()=>ui.reveal(f.id))),button('▶ VLC',run(()=>playFile(f.id))));list.append(row);
+    row.append(t,button('Папка',run(()=>ui.reveal(f.id))),button('▶︎ VLC',run(()=>playFile(f.id))));list.append(row);
   }
 }
 function openDetails(g){detailKey=g.key;fillDetails(g);if(!$('detail-dialog').open)$('detail-dialog').showModal();}
@@ -212,7 +212,8 @@ $('clear-token').onclick=run(async()=>{apply(await ui.token(''));$('token').valu
 $('refresh-metadata').onclick=run(async()=>{$('settings-dialog').close();await scan(true);});
 $('choose-vlc').onclick=run(async()=>apply(await ui.vlc()),$('choose-vlc'),$('settings-message'));
 $('min-size').onchange=run(async()=>apply(await ui.minSize(Number($('min-size').value))),null,$('settings-message'));
+$('auto-scan').onchange=run(async()=>apply(await ui.autoScan($('auto-scan').checked)),null,$('settings-message'));
 $('correct').onclick=openMatch;$('match-search').onclick=searchMatch;$('match-query').onkeydown=e=>{if(e.key==='Enter')searchMatch();};
 $('clear-match').onclick=run(async()=>{apply(await ui.clear(matchKey));$('match-dialog').close();if(getGroup(matchKey))openDetails(getGroup(matchKey));},null,$('match-status'));
-ui.onUpdate(apply);ui.onProgress(setProgress);
+ui.onUpdate(apply);ui.onProgress(setProgress);ui.onNotice(toast);
 ui.library().then(apply).catch(e=>toast(cleanError(e)));
