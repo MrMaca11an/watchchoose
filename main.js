@@ -6,7 +6,7 @@ const path=require('node:path');
 const os=require('node:os');
 const {pathToFileURL}=require('node:url');
 const {scanRoots,discoverDrives,groupFiles,isInside,VIDEO}=require('./lib/media');
-const {TMDB,cacheImage}=require('./lib/tmdb');
+const {TMDB,cacheImage,FreeMetadata,cacheFreeImage}=require('./lib/tmdb');
 const {fresh,readStore,writer}=require('./lib/storage');
 const {findVlc,launchVlc}=require('./lib/vlc');
 
@@ -27,7 +27,7 @@ function snapshot(){
 function notify(){emit('library:update',snapshot());}
 function update(p){progress=p;emit('library:progress',p);}
 function api(){
-  if(!state.token)return null;
+  if(!state.token)return new FreeMetadata();
   if(!safeStorage.isEncryptionAvailable())throw Error('Защищённое хранилище недоступно');
   try{return new TMDB(safeStorage.decryptString(Buffer.from(state.token,'base64')));}catch{throw Error('Не удалось расшифровать ключ TMDB. Введите его заново.');}
 }
@@ -38,6 +38,7 @@ function trusted(event){
 function handle(name,fn){ipcMain.handle(name,async(event,...args)=>{trusted(event);return fn(...args);});}
 function group(key){const g=groups.find(x=>x.key===key);if(!g)throw Error('Объект не найден');return g;}
 async function cacheArtwork(m,signal){
+  if(m.posterUrl){try{m.posterCache=await cacheFreeImage(artDir,m.posterUrl,signal);}catch{}return m;}
   const jobs=[['posterCache',m.poster,'w500'],['backdropCache',m.backdrop,'w1280']];
   await Promise.all(jobs.map(async([field,p,size])=>{
     if(!p)return;
@@ -64,16 +65,17 @@ async function runScan({refresh=false,automatic=false}={}){
     let client=null;
     try{client=api();}catch(e){warning=e.message;}
     const total=groups.length;
-    if(client){
+    if(client&&!smoke){
       for(let i=0;i<total;i++){
         if(signal.aborted)break;
         const g=groups[i];
         update({phase:'metadata',done:i,total,matched,unmatched,errors,title:g.title});
         let m=state.metadata[g.key];
         try{
-          if(!m||refresh||Date.now()-(m.updatedAt||0)>MAX_AGE){
+          if(!m||!m.posterCache||refresh||Date.now()-(m.updatedAt||0)>MAX_AGE){
             if(!m&&automatic&&!refresh&&Date.now()-(state.attempts[g.key]||0)<24*3600*1000){unmatched++;continue;}
-            const result=m?.id?await client.details(m.kind,m.id,signal):await client.match(g,signal);
+            let result=m?.id&&client.details?await client.details(m.kind,m.id,signal):await client.match(g,signal);
+            if(!result&&!(client instanceof FreeMetadata))result=await new FreeMetadata().match(g,signal);
             state.attempts[g.key]=Date.now();
             if(result){m=await cacheArtwork(result,signal);state.metadata[g.key]=m;g.metadata=m;}
           }else if(!m.posterCache||!m.backdropCache){
@@ -148,7 +150,7 @@ function register(){
     const urls={tmdb:settingsUrl,vlc:vlcUrl,attribution:tmdbUrl};if(!urls[which])throw Error('Недопустимая ссылка');await shell.openExternal(urls[which]);
   });
   handle('metadata:search',async(key,query,kind)=>{
-    idle();group(key);const client=api();if(!client)throw Error('Добавьте ключ TMDB в настройках');
+    idle();group(key);const client=api();if(!client?.search)throw Error('Добавьте ключ TMDB в настройках');
     const result=await client.search(query,kind);return result.map(x=>({id:x.id,kind:x.kind,title:x.title,originalTitle:x.original_title||x.original_name,year:x.year,poster:x.poster,overview:x.overview}));
   });
   handle('metadata:assign',async(key,kind,id)=>{
