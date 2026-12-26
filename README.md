@@ -1,0 +1,2 @@
+# WatchChoose
+Windows desktop movie library. Install Node.js, run npm install and npm start. Add folders or drive roots, configure TMDB Read Access Token in Settings, then scan. Click a poster to open VLC. npm run dist builds a portable Windows executable. No video files are uploaded; TMDB receives title/year queries. Metadata is cached locally. Unmatched files remain visible. This MVP requires Windows testing and TMDB attribution logo before distribution.
