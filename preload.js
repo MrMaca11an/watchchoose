@@ -1,0 +1,1 @@
+const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('watch',{library:()=>ipcRenderer.invoke('library'),folder:()=>ipcRenderer.invoke('folder'),scan:()=>ipcRenderer.invoke('scan'),token:t=>ipcRenderer.invoke('token',t),vlc:()=>ipcRenderer.invoke('vlc'),play:p=>ipcRenderer.invoke('play',p),progress:fn=>ipcRenderer.on('progress',(_,a,b)=>fn(a,b))});
