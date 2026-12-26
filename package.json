@@ -1,28 +1,52 @@
 {
   "name": "watchchoose",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "A private cinematic local video library for Windows",
+  "author": "WatchChoose",
   "main": "main.js",
+  "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable"
+    "check": "node --check main.js && node --check preload.js && node --check renderer.js && node --check lib/media.js && node --check lib/tmdb.js && node --check lib/storage.js && node --check lib/vlc.js",
+    "test": "node --test test/*.test.js",
+    "smoke": "electron . --smoke-test",
+    "dist": "electron-builder --win portable nsis --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^39.0.0",
+    "electron": "45.8.2",
     "electron-builder": "^26.0.12"
   },
   "build": {
     "appId": "trade.millennium.watchchoose",
     "productName": "WatchChoose",
+    "asar": true,
     "files": [
       "main.js",
       "preload.js",
       "index.html",
       "renderer.js",
       "style.css",
-      "package.json"
+      "lib/**/*",
+      "package.json",
+      "assets/**/*"
     ],
     "win": {
-      "target": "portable"
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "WatchChoose-${version}-${arch}.${ext}",
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "WatchChoose-Portable-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "WatchChoose-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
     }
   }
 }

@@ -1,1 +1,109 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://image.tmdb.org; style-src 'self'; script-src 'self'"><title>WatchChoose</title><link rel="stylesheet" href="style.css"></head><body><header><strong>WatchChoose</strong><input id="search" placeholder="Поиск фильма"><button id="folder">Добавить папку</button><button id="scan">Обновить</button><button id="settings">Настройки</button></header><main><p id="status" role="status"></p><section id="hero"><h1>Что посмотрим?</h1><p>Добавьте папку с фильмами и сериалами.</p></section><h2>Моя коллекция</h2><nav><button data-type="all">Все</button><button data-type="movie">Фильмы</button><button data-type="tv">Сериалы</button></nav><section id="cards"></section><footer>Metadata provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer></main><dialog id="modal"><h2>Настройки</h2><label>TMDB API Read Access Token<input id="token" type="password"></label><button id="save">Сохранить токен</button><button id="vlc">Выбрать VLC.exe</button><button id="close">Закрыть</button></dialog><script src="renderer.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' watch-art: https://image.tmdb.org https://www.themoviedb.org; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>WatchChoose</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="titlebar"><span class="wordmark"><span class="mark">▶</span> watchchoose<span class="wordmark-dot">.</span></span><span class="window-caption">Персональная медиатека</span></div>
+<div class="shell">
+<aside class="sidebar">
+  <div class="sidebar-top">
+    <div class="nav-label">МЕДИАТЕКА</div>
+    <nav id="navigation" aria-label="Медиатека">
+      <button class="nav-button active" data-view="all"><span class="nav-icon">◫</span>Обзор<span class="nav-count" id="count-all"></span></button>
+      <button class="nav-button" data-view="movie"><span class="nav-icon">◉</span>Фильмы<span class="nav-count" id="count-movie"></span></button>
+      <button class="nav-button" data-view="tv"><span class="nav-icon">▤</span>Сериалы<span class="nav-count" id="count-tv"></span></button>
+      <button class="nav-button" data-view="favorites"><span class="nav-icon">♡</span>Избранное</button>
+      <button class="nav-button" data-view="recent"><span class="nav-icon">◷</span>Недавние</button>
+      <button class="nav-button" data-view="unmatched"><span class="nav-icon">?</span>Без метаданных<span class="nav-count" id="count-unmatched"></span></button>
+    </nav>
+    <div class="nav-label sources-label">ИСТОЧНИКИ <button id="add-folder-small" class="micro" aria-label="Добавить папку">+</button></div>
+    <div id="source-list" class="source-list"></div>
+    <button id="manage" class="nav-button sub"><span class="nav-icon">⊕</span>Дисковые источники</button>
+  </div>
+  <div class="sidebar-bottom">
+    <div id="scan-state" class="scan-state"><span class="status-dot"></span><span id="scan-label">Локальная библиотека</span></div>
+    <button class="nav-button" id="settings"><span class="nav-icon">⚙</span>Настройки</button>
+    <div class="version">WatchChoose · v0.2.0</div>
+  </div>
+</aside>
+<main id="workspace">
+  <header class="toolbar">
+    <div><h1 id="page-title">Обзор</h1><p id="subtitle">Ваша коллекция</p></div>
+    <div class="toolbar-actions">
+      <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Найти фильм, актёра, жанр…" aria-label="Поиск"></label>
+      <button class="glass" id="random" title="Выбрать случайный фильм" aria-label="Случайный выбор">⤨</button>
+      <button class="glass" id="scan">↻ Обновить</button>
+    </div>
+  </header>
+  <section class="progress-panel" id="progress" hidden aria-live="polite"><div><strong id="progress-title">Сканирование</strong><small id="progress-detail"></small><progress id="progress-bar"></progress></div><button id="cancel" class="glass">Остановить</button></section>
+  <section class="onboarding" id="onboarding" hidden>
+    <div class="onboard-orb" aria-hidden="true"><span>▶</span></div>
+    <div class="onboard-content">
+      <h2>Что посмотрим<br>сегодня?</h2>
+      <p>Превратите скачанные фильмы и сериалы в красивую медиатеку с настоящими постерами, рейтингами и описаниями.</p>
+      <div class="hero-actions"><button class="primary" id="add-drives">Сканировать диски</button><button class="glass" id="add-folder">Выбрать папку</button></div>
+      <button class="text-button" id="add-defaults">Добавить «Видео» и «Загрузки»</button>
+    </div>
+    <div class="onboard-foot">Локальные файлы остаются на вашем компьютере.</div>
+  </section>
+  <section id="hero" class="hero" hidden aria-label="Выбранный фильм">
+    <img id="hero-background" class="hero-bg" alt="">
+    <div class="hero-shade"></div>
+    <div class="hero-content">
+      <div id="hero-meta" class="hero-meta"></div>
+      <h2 id="hero-title"></h2>
+      <p id="hero-overview" class="overview"></p>
+      <div id="hero-credits" class="credits"></div>
+      <div class="hero-actions"><button class="primary" id="hero-play">▶ Смотреть</button><button class="glass" id="hero-more">Подробнее</button><button class="round glass" id="hero-favorite" aria-label="В избранное">♡</button></div>
+    </div>
+    <span class="hero-index" id="hero-index"></span>
+  </section>
+  <section class="collection" id="collection">
+    <div class="collection-head">
+      <div><h2 id="collection-title">Моя коллекция</h2><p id="collection-count">0 тайтлов</p></div>
+      <div class="collection-tools">
+        <select id="genre" aria-label="Жанр"><option value="">Все жанры</option></select>
+        <select id="sort" aria-label="Сортировка"><option value="title">По названию</option><option value="year">По году</option><option value="rating">По рейтингу</option><option value="added">Недавно изменённые</option></select>
+        <button id="layout" class="glass icon-button" aria-label="Переключить карусель и сетку" title="Карусель / сетка">▦</button>
+        <div class="arrows"><button class="glass round" id="prev" aria-label="Назад">‹</button><button class="glass round" id="next" aria-label="Вперёд">›</button></div>
+      </div>
+    </div>
+    <div id="rail" class="rail" aria-label="Коллекция фильмов"></div>
+    <div id="empty" class="empty" hidden>Нет подходящих фильмов. Измените фильтры или добавьте источник.</div>
+  </section>
+  <footer><span>Данные и изображения: TMDB</span><button id="about" class="text-button">О приложении</button></footer>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="settings-dialog"><div class="dialog-head"><div><h2>Настройки</h2><p>Источники, метаданные и проигрыватель</p></div><button data-close class="round glass" aria-label="Закрыть">×</button></div>
+  <section class="setting-block"><h3>Источники видео</h3><div id="settings-roots"></div>
+    <div class="button-row"><button class="glass" id="settings-add">+ Папка / диск</button><button class="glass" id="settings-drives">Все локальные диски</button></div>
+    <label class="field">Минимальный размер видео<select id="min-size"><option value="0">Все видеофайлы</option><option value="52428800">50 МБ</option><option value="157286400">150 МБ</option><option value="524288000">500 МБ</option></select></label>
+  </section>
+  <section class="setting-block"><h3>Постеры и описания <span id="token-status"></span></h3><p>Подключите бесплатный персональный ключ TMDB один раз. WatchChoose передаёт только названия и годы, видео не отправляются. Ключ хранится в защищённом хранилище Windows.</p>
+    <label class="field">API Read Access Token или API key<input id="token" type="password" autocomplete="off" placeholder="Вставить ключ TMDB"></label>
+    <div class="button-row"><button class="primary" id="save-token">Проверить и сохранить</button><button id="get-token" class="glass">Получить ключ ↗</button><button id="clear-token" class="text-button">Удалить ключ</button></div><p id="settings-message" role="status"></p>
+    <button class="glass" id="refresh-metadata">Обновить все метаданные</button>
+  </section>
+  <section class="setting-block"><h3>VLC Media Player</h3><p id="vlc-status">Поиск VLC…</p><div class="button-row"><button id="choose-vlc" class="glass">Указать vlc.exe</button><button id="get-vlc" class="text-button">Скачать VLC ↗</button></div></section>
+  <section class="setting-block"><h3>О приложении</h3><p>WatchChoose 0.2.0 — локальный каталог. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    <button class="tmdb-logo" id="tmdb-link" aria-label="The Movie Database"><img alt="TMDB" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg"></button>
+  </section>
+</dialog>
+<dialog id="detail-dialog"><div class="dialog-head"><div><h2 id="detail-title"></h2><p id="detail-meta"></p></div><button data-close class="round glass" aria-label="Закрыть">×</button></div>
+  <div class="detail-intro"><img id="detail-poster" alt=""><div><p id="detail-overview"></p><p id="detail-credits"></p><div class="button-row"><button class="glass" id="correct">Исправить название / постер</button><button class="glass" id="detail-favorite">♡ В избранное</button></div></div></div>
+  <h3 id="file-title">Видео</h3><div id="file-list"></div>
+</dialog>
+<dialog id="match-dialog"><div class="dialog-head"><div><h2>Найти в TMDB</h2><p>Выберите правильный фильм или сериал.</p></div><button data-close class="round glass" aria-label="Закрыть">×</button></div>
+  <div class="match-search"><input id="match-query" placeholder="Название" aria-label="Название для поиска"><select id="match-kind" aria-label="Тип контента"><option value="movie">Фильм</option><option value="tv">Сериал</option></select><button class="primary" id="match-search">Найти</button></div>
+  <p id="match-status" role="status"></p><div id="match-results"></div><button class="text-button" id="clear-match">Сбросить совпадение</button>
+</dialog>
+<script src="renderer.js"></script>
+</body>
+</html>
